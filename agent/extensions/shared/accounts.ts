@@ -14,6 +14,8 @@ export const ACCOUNTS = [
   { id: "google-vertex", profile: "work", shared: true, label: "Google Vertex AI · Sheer Health gcloud ADC" },
   { id: "claude-bridge", profile: "work", label: "Claude Code · external login" },
   { id: "fireworks", profile: "work", label: "Fireworks AI · API key" },
+  // Not a model provider: its OAuth token authenticates Google's Workspace MCP servers.
+  { id: "google-workspace", profile: "work", label: "Google Workspace MCP · drew@sheerhealth.com" },
   { id: "openrouter", profile: "personal", label: "OpenRouter · API key" },
   { id: "openai", profile: "personal", label: "OpenAI · ChatGPT subscription" },
 ] as const;

@@ -24,7 +24,7 @@ The flow is: find the doc, gather, draft, wait for approval, apply, verify, chec
 
 ## Google tools
 
-Tool names differ by agent. Claude Code has `read_doc` and `update_doc` from the Google Docs connector, and `search_files` and `read_file_content` from the Google Drive connector. Pi's `work-drive` server reads Drive but cannot write. Load deferred tools before deciding one is missing.
+Tool names differ by agent. Claude Code has `read_doc` and `update_doc` from the Google Docs connector, and `search_files` and `read_file_content` from the Google Drive connector. Pi has Google's `google-docs` (`read_doc`, `update_doc`) and `google-drive` MCP servers in the work profile with a PII-approved model. Load deferred tools before deciding one is missing.
 
 If this agent has no tool that writes to Google Docs, still complete the draft. Then say this agent cannot apply it, and that Claude Code can.
 

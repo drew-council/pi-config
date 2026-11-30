@@ -7,7 +7,6 @@ agent/auth.pre-profiles.json
 agent/auth-profiles.json
 agent/auth-profiles/
 secrets/*.json
-secrets/work-drive/
 # session logs
 agent/sessions/
 agent/plans/
