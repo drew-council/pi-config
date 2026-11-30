@@ -5,6 +5,7 @@ My github username is @drew-council.
 - Use american english spellings.
 - When telling me a command to run, never split across lines with `\`. I will be copying commands into Nushell. Just use one line.
 - Never manually run `find` in bash. Prefer find tool, or use `fd` when writing bash.
+- Avoid markdown tables. Prefer HTML rendering when displaying complex data.
 
 # Writing and Comment Style
 
