@@ -12,6 +12,7 @@
 # - removes peer-installed Pi SDK copies that would shadow the host's SDK
 # - initializes isolated work/personal accounts, reusing gh, gcloud ADC (Vertex AI), and existing Codex logins
 # - generates local personal/Sheer Health secret files from committed 1Password templates
+# - renders Antigravity's Google Workspace MCP config from a 1Password template
 # - verifies that Neovim is available for the embedded prompt editor
 # - verifies that Pi can resolve the configured packages
 #
@@ -299,6 +300,18 @@ def main [
 
   say "Generating Pi, Codex, Claude Code, and Antigravity skills from ./skills and copying agent/AGENTS.md"
   ^bun ($repo | path join "scripts" "sync-skills.ts")
+
+  # Google's Workspace MCP servers, signed in per machine with `/mcp` inside `agy`.
+  # The OAuth client lives in GCP project coherent-emblem-511516-e9 and MUST list
+  # https://antigravity.google/oauth-callback as a redirect URI.
+  let antigravity_mcp_template = ($secrets_dir | path join "antigravity-mcp.json.tpl")
+  let antigravity_mcp_config = ($nu.home-path | path join ".gemini" "config" "mcp_config.json")
+  if (($nu.home-path | path join ".gemini") | path exists) and ($force_inject or not (secret-keys-match $antigravity_mcp_template $antigravity_mcp_config)) {
+    say "Generating Antigravity MCP config"
+    mkdir ($antigravity_mcp_config | path dirname)
+    ^op --account $work_account inject --in-file $antigravity_mcp_template --out-file $antigravity_mcp_config --force
+    ^chmod 600 $antigravity_mcp_config
+  }
 
   say "Initializing account profiles (browser logins remain available through /log-me-in)"
   ^bun ($agent_dir | path join "scripts" "setup-accounts.ts")
