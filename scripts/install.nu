@@ -305,8 +305,8 @@ def main [
   # The OAuth client lives in GCP project coherent-emblem-511516-e9 and MUST list
   # https://antigravity.google/oauth-callback as a redirect URI.
   let antigravity_mcp_template = ($secrets_dir | path join "antigravity-mcp.json.tpl")
-  let antigravity_mcp_config = ($nu.home-path | path join ".gemini" "config" "mcp_config.json")
-  if (($nu.home-path | path join ".gemini") | path exists) and ($force_inject or not (secret-keys-match $antigravity_mcp_template $antigravity_mcp_config)) {
+  let antigravity_mcp_config = ($nu.home-dir | path join ".gemini" "config" "mcp_config.json")
+  if (($nu.home-dir | path join ".gemini") | path exists) and ($force_inject or not (secret-keys-match $antigravity_mcp_template $antigravity_mcp_config)) {
     say "Generating Antigravity MCP config"
     mkdir ($antigravity_mcp_config | path dirname)
     ^op --account $work_account inject --in-file $antigravity_mcp_template --out-file $antigravity_mcp_config --force
