@@ -1,0 +1,1184 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Review replies</title>
+    <style>
+      /* Standalone fallback tokens only activate outside T3 Code (when --background is absent). */
+      html.standalone {
+        --background: #f7f6f3;
+        --foreground: #1c1c1f;
+        --card: #ffffff;
+        --card-foreground: #1c1c1f;
+        --secondary: #f1f0ec;
+        --secondary-foreground: #1c1c1f;
+        --muted: #eceae4;
+        --muted-foreground: #62626c;
+        --border: #dfddd6;
+        --ring: #3b6fd8;
+        --primary: #2d5ec4;
+        --primary-foreground: #ffffff;
+        --accent: #2d5ec4;
+        --accent-foreground: #ffffff;
+        --accent-surface: rgba(45, 94, 196, 0.1);
+        --destructive: #c23b3b;
+        --destructive-foreground: #ffffff;
+        --destructive-surface: rgba(194, 59, 59, 0.1);
+        --warning: #b86e00;
+        --warning-foreground: #ffffff;
+        --warning-surface: rgba(184, 110, 0, 0.11);
+        --success: #1e7f4f;
+        --success-foreground: #ffffff;
+        --info: #2563ab;
+        --info-foreground: #ffffff;
+        --code-background: #f1efe9;
+        --radius: 8px;
+        --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+        --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        html.standalone {
+          --background: #131417;
+          --foreground: #eceef2;
+          --card: #1a1c21;
+          --card-foreground: #eceef2;
+          --secondary: #22252c;
+          --secondary-foreground: #eceef2;
+          --muted: #20232a;
+          --muted-foreground: #969ba8;
+          --border: #2c303a;
+          --ring: #6b9eff;
+          --primary: #7ca7ff;
+          --primary-foreground: #0f131a;
+          --accent: #7ca7ff;
+          --accent-foreground: #0f131a;
+          --accent-surface: rgba(124, 167, 255, 0.14);
+          --destructive: #ef6a6a;
+          --destructive-foreground: #1a0d0d;
+          --destructive-surface: rgba(239, 106, 106, 0.14);
+          --warning: #e5a33b;
+          --warning-foreground: #1c1408;
+          --warning-surface: rgba(229, 163, 59, 0.14);
+          --success: #4cc38a;
+          --success-foreground: #0b1c14;
+          --info: #6ea8fe;
+          --info-foreground: #0b1524;
+          --code-background: #15171c;
+        }
+      }
+
+      html.standalone body {
+        background: var(--background);
+        color: var(--foreground);
+        font-family: var(--font-sans);
+        max-width: 760px;
+        margin: 24px auto 48px;
+        padding: 0 16px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-size: 13.5px;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      a {
+        color: var(--primary);
+        text-decoration: none;
+      }
+
+      a:hover {
+        text-decoration: underline;
+      }
+
+      .app {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      /* Surface box matching T3 html_render rule: 16px padding, var(--radius) corners */
+      .surface {
+        background: var(--card);
+        color: var(--card-foreground, var(--foreground));
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 16px;
+      }
+
+      /* Overall planned code changes */
+      .section-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+      }
+
+      .section-title {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+
+      .status-note {
+        font-size: 12.5px;
+        color: var(--muted-foreground);
+      }
+
+      .changes-summary {
+        margin: 0 0 10px;
+        color: var(--foreground);
+      }
+
+      .changes-empty {
+        margin: 0;
+        color: var(--muted-foreground);
+      }
+
+      .changes-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+
+      .changes-list li {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 10px;
+        align-items: baseline;
+      }
+
+      .change-bullet {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--primary);
+        transform: translateY(-2px);
+      }
+
+      .change-loc {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--muted-foreground);
+        margin-right: 6px;
+      }
+
+      .change-pr {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--foreground);
+        margin-right: 6px;
+      }
+
+      .changes-notes {
+        margin-top: 12px;
+        padding-top: 10px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 12.5px;
+        color: var(--muted-foreground);
+      }
+
+      /* PR group header */
+      .pr-group {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .pr-header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding: 2px 2px 0;
+      }
+
+      .pr-heading {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        flex-wrap: wrap;
+        min-width: 0;
+      }
+
+      .pr-num {
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--primary);
+      }
+
+      .pr-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--foreground);
+      }
+
+      .pr-branch {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--muted-foreground);
+        word-break: break-all;
+      }
+
+      /* Individual comment item */
+      .comment-card {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        transition: border-color 120ms ease;
+      }
+
+      .comment-card[data-action="deny"] {
+        border-color: color-mix(in srgb, var(--destructive) 36%, var(--border));
+      }
+
+      .comment-card[data-action="resolve"] {
+        border-color: color-mix(in srgb, var(--success) 38%, var(--border));
+      }
+
+      .comment-card[data-action="reply"] {
+        border-color: color-mix(in srgb, var(--info, var(--primary)) 40%, var(--border));
+      }
+
+      .comment-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .comment-location {
+        font-family: var(--font-mono);
+        font-size: 12.5px;
+        color: var(--muted-foreground);
+        word-break: break-word;
+      }
+
+      .comment-location a {
+        color: var(--muted-foreground);
+      }
+
+      .comment-location a:hover {
+        color: var(--foreground);
+      }
+
+      /* Segmented action selector: Deny / Reply / Resolve */
+      .action-group {
+        display: inline-flex;
+        align-items: center;
+        background: var(--secondary);
+        border: 1px solid var(--border);
+        border-radius: calc(var(--radius) - 2px);
+        padding: 2px;
+        gap: 2px;
+        flex-shrink: 0;
+      }
+
+      .action-btn {
+        appearance: none;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--muted-foreground);
+        font-family: var(--font-sans);
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 1;
+        padding: 6px 10px;
+        border-radius: calc(var(--radius) - 4px);
+        cursor: pointer;
+        transition:
+          background-color 100ms ease,
+          color 100ms ease,
+          border-color 100ms ease;
+      }
+
+      .action-btn:hover:not(:disabled):not([aria-pressed="true"]) {
+        color: var(--foreground);
+        background: color-mix(in srgb, var(--foreground) 6%, transparent);
+      }
+
+      .action-btn:focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 1px;
+      }
+
+      .action-btn:disabled {
+        opacity: 0.38;
+        cursor: not-allowed;
+      }
+
+      .action-btn[data-choice="deny"][aria-pressed="true"] {
+        background: var(--destructive-surface, color-mix(in srgb, var(--destructive) 16%, transparent));
+        color: var(--destructive);
+        border-color: color-mix(in srgb, var(--destructive) 36%, transparent);
+      }
+
+      .action-btn[data-choice="reply"][aria-pressed="true"] {
+        background: color-mix(in srgb, var(--info, var(--primary)) 15%, transparent);
+        color: var(--info, var(--primary));
+        border-color: color-mix(in srgb, var(--info, var(--primary)) 36%, transparent);
+      }
+
+      .action-btn[data-choice="resolve"][aria-pressed="true"] {
+        background: color-mix(in srgb, var(--success) 16%, transparent);
+        color: var(--success);
+        border-color: color-mix(in srgb, var(--success) 38%, transparent);
+      }
+
+      /* Reviewer thread (original comment + existing replies) */
+      .thread {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding-left: 12px;
+        border-left: 2px solid var(--border);
+      }
+
+      .message-meta {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 3px;
+      }
+
+      .author {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--foreground);
+      }
+
+      .bot-tag {
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--muted-foreground);
+        background: var(--secondary);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 1px 5px;
+        line-height: 1.3;
+      }
+
+      .timestamp {
+        font-size: 12px;
+        color: var(--muted-foreground);
+      }
+
+      .replies-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding-top: 8px;
+        border-top: 1px dashed var(--border);
+      }
+
+      .reply-item {
+        padding-left: 10px;
+        border-left: 1px solid var(--border);
+      }
+
+      /* Markdown prose styling */
+      .prose {
+        color: var(--foreground);
+        max-width: 72ch;
+        overflow-wrap: anywhere;
+      }
+
+      .prose p {
+        margin: 0 0 6px;
+      }
+
+      .prose p:last-child {
+        margin-bottom: 0;
+      }
+
+      .prose ul {
+        margin: 4px 0 6px;
+        padding-left: 18px;
+      }
+
+      .prose ul:last-child {
+        margin-bottom: 0;
+      }
+
+      .prose blockquote {
+        margin: 6px 0;
+        padding: 2px 0 2px 10px;
+        border-left: 2px solid var(--border);
+        color: var(--muted-foreground);
+      }
+
+      .prose code {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        background: color-mix(in srgb, var(--foreground) 7%, transparent);
+        padding: 1px 4px;
+        border-radius: 4px;
+      }
+
+      .prose pre {
+        margin: 6px 0;
+        padding: 10px 12px;
+        background: var(--code-background, var(--secondary));
+        border: 1px solid var(--border);
+        border-radius: calc(var(--radius) - 2px);
+        overflow-x: auto;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        line-height: 1.45;
+      }
+
+      .prose pre code {
+        background: none;
+        padding: 0;
+        border-radius: 0;
+      }
+
+      .prose pre:last-child {
+        margin-bottom: 0;
+      }
+
+      /* Draft reply block */
+      .draft-box {
+        padding: 10px 12px;
+        background: var(--secondary);
+        border-left: 2px solid var(--primary);
+        border-radius: 0 calc(var(--radius) - 2px) calc(var(--radius) - 2px) 0;
+        transition:
+          opacity 120ms ease,
+          border-color 120ms ease;
+      }
+
+      .comment-card[data-action="deny"] .draft-box {
+        opacity: 0.45;
+        border-left-color: var(--muted-foreground);
+      }
+
+      .comment-card[data-action="resolve"] .draft-box {
+        border-left-color: var(--success);
+      }
+
+      .draft-label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted-foreground);
+        margin-bottom: 4px;
+      }
+
+      .code-change-note {
+        margin-top: 8px;
+        padding-top: 7px;
+        border-top: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+        font-size: 12.5px;
+        color: var(--muted-foreground);
+      }
+
+      .code-change-note strong {
+        font-weight: 600;
+        color: var(--foreground);
+      }
+
+      /* Feedback field */
+      .feedback-input {
+        width: 100%;
+        min-height: 36px;
+        padding: 8px 10px;
+        background: var(--background);
+        color: var(--foreground);
+        border: 1px solid var(--border);
+        border-radius: calc(var(--radius) - 2px);
+        font-family: var(--font-sans);
+        font-size: 13px;
+        line-height: 1.45;
+        resize: none;
+        overflow: hidden;
+      }
+
+      .feedback-input::placeholder {
+        color: var(--muted-foreground);
+      }
+
+      .feedback-input:focus {
+        outline: none;
+        border-color: var(--ring);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--ring) 25%, transparent);
+      }
+
+      /* Bottom follow-up prompt card */
+      .prompt-card {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .prompt-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .prompt-meta {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .tally {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 12px;
+        color: var(--muted-foreground);
+      }
+
+      .tally-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+      }
+
+      .dot-resolve {
+        background: var(--success);
+      }
+
+      .dot-reply {
+        background: var(--info, var(--primary));
+      }
+
+      .dot-deny {
+        background: var(--destructive);
+      }
+
+      .copy-btn {
+        appearance: none;
+        border: 1px solid transparent;
+        background: var(--primary);
+        color: var(--primary-foreground);
+        font-family: var(--font-sans);
+        font-size: 12.5px;
+        font-weight: 500;
+        padding: 6px 12px;
+        border-radius: calc(var(--radius) - 2px);
+        cursor: pointer;
+        transition:
+          opacity 100ms ease,
+          background-color 100ms ease;
+      }
+
+      .copy-btn:hover {
+        opacity: 0.92;
+      }
+
+      .copy-btn:focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+      }
+
+      .copy-btn[data-copied="true"] {
+        background: var(--success);
+        color: var(--success-foreground, #ffffff);
+      }
+
+      .prompt-output {
+        width: 100%;
+        min-height: 110px;
+        padding: 12px;
+        background: var(--code-background, var(--secondary));
+        color: var(--foreground);
+        border: 1px solid var(--border);
+        border-radius: calc(var(--radius) - 2px);
+        font-family: var(--font-mono);
+        font-size: 12px;
+        line-height: 1.5;
+        resize: vertical;
+        white-space: pre-wrap;
+      }
+
+      .prompt-output:focus {
+        outline: none;
+        border-color: var(--ring);
+      }
+
+      .empty-state {
+        color: var(--muted-foreground);
+        margin: 0;
+      }
+
+      @media (max-width: 480px) {
+        .surface {
+          padding: 12px;
+        }
+
+        .comment-topbar {
+          align-items: flex-start;
+        }
+
+        .action-btn {
+          padding: 6px 8px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app" id="app"></main>
+
+    <script id="review-data" type="application/json">
+      __REVIEW_DATA__
+    </script>
+    <script>
+      (function () {
+        // Activate standalone theme only when T3 Code's host variables are absent.
+        var rootBg = getComputedStyle(document.documentElement).getPropertyValue("--background").trim();
+        if (!rootBg) {
+          document.documentElement.classList.add("standalone");
+        }
+
+        var dataEl = document.getElementById("review-data");
+        var appEl = document.getElementById("app");
+        var data;
+        try {
+          data = JSON.parse(dataEl.textContent);
+        } catch (err) {
+          appEl.innerHTML =
+            '<section class="surface"><p class="empty-state">No review payload loaded. Render this template with <code>scripts/render.ts</code>.</p></section>';
+          return;
+        }
+
+        function escapeHtml(str) {
+          return String(str)
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;")
+            .replaceAll("'", "&#39;");
+        }
+
+        function safeUrl(raw) {
+          if (typeof raw !== "string") return null;
+          var trimmed = raw.trim();
+          if (/^https?:\/\//i.test(trimmed)) return trimmed;
+          return null;
+        }
+
+        function renderInline(text) {
+          var codeTokens = [];
+          var withPlaceholders = escapeHtml(text).replace(/`([^`\n]+)`/g, function (_, code) {
+            var idx = codeTokens.length;
+            codeTokens.push("<code>" + code + "</code>");
+            return "\u0000CODE" + idx + "\u0000";
+          });
+
+          withPlaceholders = withPlaceholders
+            .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, function (_, label, href) {
+              return '<a href="' + href + '" target="_blank" rel="noopener noreferrer">' + label + "</a>";
+            })
+            .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+            .replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, "$1<em>$2</em>");
+
+          return withPlaceholders.replace(/\u0000CODE(\d+)\u0000/g, function (_, idx) {
+            return codeTokens[Number(idx)];
+          });
+        }
+
+        function renderMarkdown(md) {
+          var src = String(md || "")
+            .replace(/\r\n/g, "\n")
+            .trim();
+          if (!src) return "";
+          var fenceRe = /```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g;
+          var parts = [];
+          var last = 0;
+          var match;
+          while ((match = fenceRe.exec(src)) !== null) {
+            if (match.index > last) {
+              parts.push({ type: "text", value: src.slice(last, match.index) });
+            }
+            parts.push({ type: "code", value: match[2].replace(/\n$/, "") });
+            last = fenceRe.lastIndex;
+          }
+          if (last < src.length) {
+            parts.push({ type: "text", value: src.slice(last) });
+          }
+
+          return parts
+            .map(function (part) {
+              if (part.type === "code") {
+                return "<pre><code>" + escapeHtml(part.value) + "</code></pre>";
+              }
+              var blocks = part.value.trim().split(/\n{2,}/);
+              return blocks
+                .filter(Boolean)
+                .map(function (block) {
+                  var lines = block.split("\n");
+                  if (
+                    lines.every(function (l) {
+                      return /^\s*[-*]\s+/.test(l);
+                    })
+                  ) {
+                    return (
+                      "<ul>" +
+                      lines
+                        .map(function (l) {
+                          return "<li>" + renderInline(l.replace(/^\s*[-*]\s+/, "")) + "</li>";
+                        })
+                        .join("") +
+                      "</ul>"
+                    );
+                  }
+                  if (
+                    lines.every(function (l) {
+                      return /^\s*>\s?/.test(l);
+                    })
+                  ) {
+                    var inner = lines
+                      .map(function (l) {
+                        return renderInline(l.replace(/^\s*>\s?/, ""));
+                      })
+                      .join("<br>");
+                    return "<blockquote>" + inner + "</blockquote>";
+                  }
+                  return "<p>" + lines.map(renderInline).join("<br>") + "</p>";
+                })
+                .join("");
+            })
+            .join("");
+        }
+
+        function el(tag, attrs, children) {
+          var node = document.createElement(tag);
+          if (attrs) {
+            Object.keys(attrs).forEach(function (k) {
+              var v = attrs[k];
+              if (v === undefined || v === null || v === false) return;
+              if (k === "class") node.className = v;
+              else if (k === "text") node.textContent = v;
+              else if (k === "html") node.innerHTML = v;
+              else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2), v);
+              else if (v === true) node.setAttribute(k, "");
+              else node.setAttribute(k, String(v));
+            });
+          }
+          if (children) {
+            (Array.isArray(children) ? children : [children]).forEach(function (child) {
+              if (child) node.appendChild(child);
+            });
+          }
+          return node;
+        }
+
+        function autoResize(textarea) {
+          textarea.style.height = "auto";
+          textarea.style.height = Math.max(textarea.scrollHeight + 2, 36) + "px";
+        }
+
+        // Flatten comments with stable state entries
+        var prs = Array.isArray(data.prs) ? data.prs : [];
+        var state = [];
+        var globalNotes = "";
+
+        prs.forEach(function (pr, prIdx) {
+          var prLabel = pr.number !== undefined && pr.number !== null ? "#" + pr.number : pr.title || "PR";
+          (pr.comments || []).forEach(function (comment, cIdx) {
+            var canResolve = comment.canResolve !== false;
+            var rec = comment.recommendedAction || (canResolve ? "resolve" : "reply");
+            if (!canResolve && rec === "resolve") rec = "reply";
+            state.push({
+              key: prIdx + ":" + cIdx,
+              prIndex: prIdx,
+              prLabel: prLabel,
+              prTitle: pr.title || "",
+              comment: comment,
+              canResolve: canResolve,
+              action: rec,
+              feedback: "",
+            });
+          });
+        });
+
+        // 1. Overall planned code changes
+        var overall = data.overallChanges || {};
+        var changeItems = Array.isArray(overall.items) ? overall.items : [];
+        var changeNotes = Array.isArray(overall.notes) ? overall.notes : [];
+
+        var changesHead = el("div", { class: "section-head" }, [
+          el("h2", { class: "section-title", text: "Planned code changes" }),
+          data.statusNote ? el("span", { class: "status-note", text: data.statusNote }) : null,
+        ]);
+
+        var changesChildren = [changesHead];
+        if (overall.summary) {
+          changesChildren.push(el("div", { class: "prose changes-summary", html: renderMarkdown(overall.summary) }));
+        }
+        if (changeItems.length > 0) {
+          var listEl = el("ul", { class: "changes-list" });
+          changeItems.forEach(function (item) {
+            var content = el("div", { class: "prose" });
+            if (item.pr) content.appendChild(el("span", { class: "change-pr", text: item.pr }));
+            if (item.location) content.appendChild(el("span", { class: "change-loc", text: item.location }));
+            var desc = el("span", { html: renderInline(item.description || "") });
+            content.appendChild(desc);
+            listEl.appendChild(el("li", null, [el("span", { class: "change-bullet" }), content]));
+          });
+          changesChildren.push(listEl);
+        } else if (!overall.summary) {
+          changesChildren.push(el("p", { class: "changes-empty", text: "No code changes planned." }));
+        }
+        if (changeNotes.length > 0) {
+          var notesBox = el("div", { class: "changes-notes" });
+          changeNotes.forEach(function (note) {
+            notesBox.appendChild(el("div", { html: renderInline(note) }));
+          });
+          changesChildren.push(notesBox);
+        }
+        appEl.appendChild(el("section", { class: "surface" }, changesChildren));
+
+        // 2. Review comments grouped by PR
+        var promptOutputEl;
+        var tallyResolveEl;
+        var tallyReplyEl;
+        var tallyDenyEl;
+        var copyBtnEl;
+
+        function buildPrompt() {
+          if (state.length === 0) {
+            return "No unresolved review comments to act on.";
+          }
+
+          var resolveCount = 0;
+          var replyCount = 0;
+          var denyCount = 0;
+          state.forEach(function (entry) {
+            if (entry.action === "resolve") resolveCount++;
+            else if (entry.action === "reply") replyCount++;
+            else denyCount++;
+          });
+
+          if (tallyResolveEl) tallyResolveEl.textContent = resolveCount + " resolve";
+          if (tallyReplyEl) tallyReplyEl.textContent = replyCount + " reply";
+          if (tallyDenyEl) tallyDenyEl.textContent = denyCount + " deny";
+
+          var lines = [];
+          if (resolveCount === 0 && replyCount === 0) {
+            lines.push("Do not apply any code changes or post any review replies for these comments.");
+          } else {
+            lines.push(
+              "Proceed with these review comment decisions. Apply planned code changes only for Reply and Resolve items. For Resolve, post the reply and resolve the thread. For Reply, post the reply and leave the thread open. For Deny, skip both code changes and replies.",
+            );
+          }
+
+          var itemNo = 0;
+          prs.forEach(function (pr, prIdx) {
+            var groupEntries = state.filter(function (s) {
+              return s.prIndex === prIdx;
+            });
+            if (groupEntries.length === 0) return;
+            var heading = pr.number !== undefined && pr.number !== null ? "#" + pr.number : pr.title || "PR";
+            if (pr.title && pr.number !== undefined && pr.number !== null) {
+              heading += " (" + pr.title + ")";
+            }
+            lines.push("");
+            lines.push(heading);
+
+            groupEntries.forEach(function (entry) {
+              itemNo++;
+              var c = entry.comment;
+              var tag = entry.action.toUpperCase();
+              var loc = c.location || "PR comment";
+              var author = "@" + String(c.author).replace(/^@/, "");
+              var idPart = c.id ? " [" + c.id + "]" : "";
+              var directive;
+              if (entry.action === "resolve") {
+                directive = c.codeChange
+                  ? "apply code change, post reply, and resolve thread."
+                  : "post reply and resolve thread.";
+              } else if (entry.action === "reply") {
+                directive = c.codeChange
+                  ? "apply code change and post reply (leave thread open)."
+                  : "post reply (leave thread open).";
+              } else {
+                directive = "skip (no code change, no reply).";
+              }
+              lines.push(itemNo + ". [" + tag + "] " + loc + " (" + author + ")" + idPart + ": " + directive);
+              var fb = entry.feedback.trim();
+              if (fb) {
+                lines.push("   Feedback: " + fb.replace(/\n+/g, "\n   "));
+              }
+            });
+          });
+
+          if (globalNotes.trim()) {
+            lines.push("");
+            lines.push("General notes:");
+            lines.push(globalNotes.trim());
+          }
+
+          return lines.join("\n");
+        }
+
+        function refreshPrompt() {
+          if (!promptOutputEl) return;
+          promptOutputEl.value = buildPrompt();
+          promptOutputEl.style.height = "auto";
+          promptOutputEl.style.height = Math.min(Math.max(promptOutputEl.scrollHeight + 4, 110), 440) + "px";
+        }
+
+        var cursor = 0;
+        prs.forEach(function (pr, prIdx) {
+          var group = el("section", { class: "pr-group" });
+          var prUrl = safeUrl(pr.url);
+          var numText = pr.number !== undefined && pr.number !== null ? "#" + pr.number : "";
+          var headingChildren = [];
+          if (numText) {
+            headingChildren.push(
+              prUrl
+                ? el("a", { class: "pr-num", href: prUrl, target: "_blank", rel: "noopener noreferrer", text: numText })
+                : el("span", { class: "pr-num", text: numText }),
+            );
+          }
+          if (pr.title) {
+            headingChildren.push(el("span", { class: "pr-title", text: pr.title }));
+          }
+          if (headingChildren.length > 0 || pr.branch) {
+            group.appendChild(
+              el("div", { class: "pr-header" }, [
+                el("div", { class: "pr-heading" }, headingChildren),
+                pr.branch ? el("span", { class: "pr-branch", text: pr.branch }) : null,
+              ]),
+            );
+          }
+
+          var comments = pr.comments || [];
+          if (comments.length === 0) {
+            group.appendChild(
+              el("div", { class: "surface" }, [el("p", { class: "empty-state", text: "No unresolved comments." })]),
+            );
+          }
+
+          comments.forEach(function (comment) {
+            var entry = state[cursor++];
+            var card = el("article", { class: "surface comment-card", "data-action": entry.action });
+
+            // Top bar: location + segmented Deny/Reply/Resolve
+            var locText = comment.location || (entry.canResolve ? "Inline comment" : "Top-level comment");
+            var locUrl = safeUrl(comment.url);
+            var locNode = el("div", { class: "comment-location" }, [
+              locUrl
+                ? el("a", { href: locUrl, target: "_blank", rel: "noopener noreferrer", text: locText })
+                : el("span", { text: locText }),
+            ]);
+
+            var actionGroup = el("div", {
+              class: "action-group",
+              role: "group",
+              "aria-label": "Decision for " + locText,
+            });
+            var choices = [
+              { id: "deny", label: "Deny", title: "Skip — no code change or reply", disabled: false },
+              { id: "reply", label: "Reply", title: "Post reply and leave thread open", disabled: false },
+              {
+                id: "resolve",
+                label: "Resolve",
+                title: entry.canResolve ? "Post reply and resolve thread" : "Top-level comment cannot be resolved",
+                disabled: !entry.canResolve,
+              },
+            ];
+            var btns = [];
+            choices.forEach(function (ch) {
+              var btn = el("button", {
+                type: "button",
+                class: "action-btn",
+                "data-choice": ch.id,
+                "aria-pressed": entry.action === ch.id ? "true" : "false",
+                title: ch.title,
+                disabled: ch.disabled,
+                text: ch.label,
+                onclick: function () {
+                  if (ch.disabled) return;
+                  entry.action = ch.id;
+                  card.setAttribute("data-action", ch.id);
+                  btns.forEach(function (b) {
+                    b.setAttribute("aria-pressed", b.getAttribute("data-choice") === ch.id ? "true" : "false");
+                  });
+                  refreshPrompt();
+                },
+              });
+              btns.push(btn);
+              actionGroup.appendChild(btn);
+            });
+            card.appendChild(el("div", { class: "comment-topbar" }, [locNode, actionGroup]));
+
+            // Thread: original comment + any replies so far
+            var thread = el("div", { class: "thread" });
+            var authorHandle = "@" + String(comment.author).replace(/^@/, "");
+            var rootMeta = el("div", { class: "message-meta" }, [
+              el("span", { class: "author", text: authorHandle }),
+              comment.isBot ? el("span", { class: "bot-tag", text: "bot" }) : null,
+              comment.createdAt ? el("span", { class: "timestamp", text: comment.createdAt }) : null,
+            ]);
+            thread.appendChild(
+              el("div", null, [rootMeta, el("div", { class: "prose", html: renderMarkdown(comment.body) })]),
+            );
+
+            var replies = Array.isArray(comment.replies) ? comment.replies : [];
+            if (replies.length > 0) {
+              var repliesList = el("div", { class: "replies-list" });
+              replies.forEach(function (rep) {
+                var repHandle = "@" + String(rep.author).replace(/^@/, "");
+                var repMeta = el("div", { class: "message-meta" }, [
+                  el("span", { class: "author", text: repHandle }),
+                  rep.isBot ? el("span", { class: "bot-tag", text: "bot" }) : null,
+                  rep.createdAt ? el("span", { class: "timestamp", text: rep.createdAt }) : null,
+                ]);
+                repliesList.appendChild(
+                  el("div", { class: "reply-item" }, [
+                    repMeta,
+                    el("div", { class: "prose", html: renderMarkdown(rep.body) }),
+                  ]),
+                );
+              });
+              thread.appendChild(repliesList);
+            }
+            card.appendChild(thread);
+
+            // Draft reply
+            var draftChildren = [
+              el("span", { class: "draft-label", text: "Draft reply" }),
+              el("div", { class: "prose", html: renderMarkdown(comment.draftReply) }),
+            ];
+            if (comment.codeChange) {
+              draftChildren.push(
+                el("div", {
+                  class: "code-change-note prose",
+                  html: "<strong>Code edit:</strong> " + renderInline(comment.codeChange),
+                }),
+              );
+            }
+            card.appendChild(el("div", { class: "draft-box" }, draftChildren));
+
+            // Per-comment feedback input
+            var feedbackEl = el("textarea", {
+              class: "feedback-input",
+              rows: 1,
+              placeholder: "Feedback or edit instructions (optional)...",
+              "aria-label": "Feedback for " + locText,
+              oninput: function (e) {
+                entry.feedback = e.target.value;
+                autoResize(e.target);
+                refreshPrompt();
+              },
+            });
+            card.appendChild(feedbackEl);
+
+            group.appendChild(card);
+          });
+
+          appEl.appendChild(group);
+        });
+
+        // 3. Bottom follow-up prompt section
+        tallyResolveEl = el("span", { text: "0 resolve" });
+        tallyReplyEl = el("span", { text: "0 reply" });
+        tallyDenyEl = el("span", { text: "0 deny" });
+
+        var tally = el("div", { class: "tally" }, [
+          el("span", { class: "tally-item" }, [el("span", { class: "dot dot-resolve" }), tallyResolveEl]),
+          el("span", { class: "tally-item" }, [el("span", { class: "dot dot-reply" }), tallyReplyEl]),
+          el("span", { class: "tally-item" }, [el("span", { class: "dot dot-deny" }), tallyDenyEl]),
+        ]);
+
+        var copyResetTimer = null;
+        copyBtnEl = el("button", {
+          type: "button",
+          class: "copy-btn",
+          text: "Copy prompt",
+          onclick: function () {
+            var text = promptOutputEl.value;
+            function markCopied() {
+              copyBtnEl.textContent = "Copied";
+              copyBtnEl.setAttribute("data-copied", "true");
+              clearTimeout(copyResetTimer);
+              copyResetTimer = setTimeout(function () {
+                copyBtnEl.textContent = "Copy prompt";
+                copyBtnEl.removeAttribute("data-copied");
+              }, 1800);
+            }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(markCopied, function () {
+                promptOutputEl.select();
+                document.execCommand("copy");
+                markCopied();
+              });
+            } else {
+              promptOutputEl.select();
+              document.execCommand("copy");
+              markCopied();
+            }
+          },
+        });
+
+        var generalInput = el("textarea", {
+          class: "feedback-input",
+          rows: 1,
+          placeholder: "General notes (rebase, re-request review, etc.)...",
+          "aria-label": "General notes",
+          oninput: function (e) {
+            globalNotes = e.target.value;
+            autoResize(e.target);
+            refreshPrompt();
+          },
+        });
+
+        promptOutputEl = el("textarea", {
+          class: "prompt-output",
+          readonly: true,
+          "aria-label": "Generated follow-up prompt",
+        });
+
+        var promptCard = el("section", { class: "surface prompt-card" }, [
+          el("div", { class: "prompt-header" }, [
+            el("div", { class: "prompt-meta" }, [
+              el("h2", { class: "section-title", text: "Follow-up prompt" }),
+              tally,
+            ]),
+            copyBtnEl,
+          ]),
+          generalInput,
+          promptOutputEl,
+        ]);
+
+        appEl.appendChild(promptCard);
+        refreshPrompt();
+      })();
+    </script>
+  </body>
+</html>
