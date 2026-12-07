@@ -6,7 +6,7 @@ agent/auth.json
 agent/auth.pre-profiles.json
 agent/auth-profiles.json
 agent/auth-profiles/
-secrets/*.json
+secrets/**/*.json
 # session logs
 agent/sessions/
 agent/plans/

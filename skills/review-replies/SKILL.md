@@ -125,3 +125,7 @@ Field notes:
 
 1. Leave the generated self-contained HTML file at `/tmp/review-replies-<slug>.html`.
 2. Give the user the clickable file path and a single-line command to open it (`open /tmp/review-replies-<slug>.html` on macOS, `xdg-open /tmp/review-replies-<slug>.html` on Linux), along with a one-line summary of the PR and comment count.
+
+### Follow-up on denied items
+
+When the user sends back `[DENY]` items with feedback, do not edit or post them—revise their drafts and planned code changes per the feedback and re-present them in a new review-replies sheet using the same template. Skip `[DENY]` items without feedback.

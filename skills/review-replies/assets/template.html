@@ -877,10 +877,14 @@
           var resolveCount = 0;
           var replyCount = 0;
           var denyCount = 0;
+          var denyWithFeedbackCount = 0;
           state.forEach(function (entry) {
             if (entry.action === "resolve") resolveCount++;
             else if (entry.action === "reply") replyCount++;
-            else denyCount++;
+            else {
+              denyCount++;
+              if (entry.feedback.trim()) denyWithFeedbackCount++;
+            }
           });
 
           if (tallyResolveEl) tallyResolveEl.textContent = resolveCount + " resolve";
@@ -889,10 +893,17 @@
 
           var lines = [];
           if (resolveCount === 0 && replyCount === 0) {
-            lines.push("Do not apply any code changes or post any review replies for these comments.");
+            lines.push(
+              denyWithFeedbackCount > 0
+                ? "Do not apply any code changes or post any review replies yet. Revise the Deny items with feedback and re-present them in a new review-replies HTML sheet."
+                : "Do not apply any code changes or post any review replies for these comments.",
+            );
           } else {
             lines.push(
-              "Proceed with these review comment decisions. Apply planned code changes only for Reply and Resolve items. For Resolve, post the reply and resolve the thread. For Reply, post the reply and leave the thread open. For Deny, skip both code changes and replies.",
+              "Proceed with these review comment decisions. Apply planned code changes only for Reply and Resolve items. For Resolve, post the reply and resolve the thread. For Reply, post the reply and leave the thread open. " +
+                (denyWithFeedbackCount > 0
+                  ? "For Deny items with feedback, do not edit or post yet; revise them based on the feedback and re-present them in a new review-replies HTML sheet. Skip Deny items without feedback."
+                  : "For Deny, skip both code changes and replies."),
             );
           }
 
@@ -916,6 +927,7 @@
               var loc = c.location || "PR comment";
               var author = "@" + String(c.author).replace(/^@/, "");
               var idPart = c.id ? " [" + c.id + "]" : "";
+              var fb = entry.feedback.trim();
               var directive;
               if (entry.action === "resolve") {
                 directive = c.codeChange
@@ -926,10 +938,11 @@
                   ? "apply code change and post reply (leave thread open)."
                   : "post reply (leave thread open).";
               } else {
-                directive = "skip (no code change, no reply).";
+                directive = fb
+                  ? "do not edit or post; revise using feedback and re-present in a new review-replies sheet."
+                  : "skip (no code change, no reply).";
               }
               lines.push(itemNo + ". [" + tag + "] " + loc + " (" + author + ")" + idPart + ": " + directive);
-              var fb = entry.feedback.trim();
               if (fb) {
                 lines.push("   Feedback: " + fb.replace(/\n+/g, "\n   "));
               }
