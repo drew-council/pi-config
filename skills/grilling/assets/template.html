@@ -1,0 +1,1336 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Grilling</title>
+    <style>
+      /* Standalone fallback tokens only activate outside T3 Code (when --background is absent). */
+      html.standalone {
+        --background: #f7f6f3;
+        --foreground: #1c1c1f;
+        --card: #ffffff;
+        --card-foreground: #1c1c1f;
+        --secondary: #f1f0ec;
+        --secondary-foreground: #1c1c1f;
+        --muted: #eceae4;
+        --muted-foreground: #62626c;
+        --border: #dfddd6;
+        --ring: #3b6fd8;
+        --primary: #2d5ec4;
+        --primary-foreground: #ffffff;
+        --accent: #2d5ec4;
+        --accent-foreground: #ffffff;
+        --accent-surface: rgba(45, 94, 196, 0.1);
+        --destructive: #c23b3b;
+        --destructive-foreground: #ffffff;
+        --destructive-surface: rgba(194, 59, 59, 0.1);
+        --warning: #b86e00;
+        --warning-foreground: #ffffff;
+        --warning-surface: rgba(184, 110, 0, 0.11);
+        --success: #1e7f4f;
+        --success-foreground: #ffffff;
+        --info: #2563ab;
+        --info-foreground: #ffffff;
+        --code-background: #f1efe9;
+        --radius: 8px;
+        --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+        --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        html.standalone {
+          --background: #131417;
+          --foreground: #eceef2;
+          --card: #1a1c21;
+          --card-foreground: #eceef2;
+          --secondary: #22252c;
+          --secondary-foreground: #eceef2;
+          --muted: #20232a;
+          --muted-foreground: #969ba8;
+          --border: #2c303a;
+          --ring: #6b9eff;
+          --primary: #7ca7ff;
+          --primary-foreground: #0f131a;
+          --accent: #7ca7ff;
+          --accent-foreground: #0f131a;
+          --accent-surface: rgba(124, 167, 255, 0.14);
+          --destructive: #ef6a6a;
+          --destructive-foreground: #1a0d0d;
+          --destructive-surface: rgba(239, 106, 106, 0.14);
+          --warning: #e5a33b;
+          --warning-foreground: #1c1408;
+          --warning-surface: rgba(229, 163, 59, 0.14);
+          --success: #4cc38a;
+          --success-foreground: #0b1c14;
+          --info: #6ea8fe;
+          --info-foreground: #0b1524;
+          --code-background: #15171c;
+        }
+      }
+
+      html.standalone body {
+        background: var(--background);
+        color: var(--foreground);
+        font-family: var(--font-sans);
+        max-width: 760px;
+        margin: 24px auto 48px;
+        padding: 0 16px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-size: 13.5px;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      a {
+        color: var(--primary);
+        text-decoration: none;
+      }
+
+      a:hover {
+        text-decoration: underline;
+      }
+
+      .app {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      /* Surface box matching T3 html_render rule: 16px padding, var(--radius) corners */
+      .surface {
+        background: var(--card);
+        color: var(--card-foreground, var(--foreground));
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 16px;
+      }
+
+      /* Top round overview card */
+      .section-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .section-head-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        min-width: 0;
+      }
+
+      .section-title {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+
+      .round-pill {
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--primary);
+        background: var(--accent-surface, color-mix(in srgb, var(--primary) 13%, transparent));
+        border: 1px solid color-mix(in srgb, var(--primary) 28%, transparent);
+        border-radius: 999px;
+        padding: 1px 8px;
+        line-height: 1.4;
+      }
+
+      .status-note {
+        font-size: 12.5px;
+        color: var(--muted-foreground);
+      }
+
+      .context-body {
+        margin-top: 10px;
+      }
+
+      .context-sub {
+        margin-top: 12px;
+        padding-top: 10px;
+        border-top: 1px solid var(--border);
+      }
+
+      .sub-label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted-foreground);
+        margin-bottom: 6px;
+      }
+
+      .facts-list,
+      .settled-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .facts-list li,
+      .settled-list li {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 10px;
+        align-items: baseline;
+      }
+
+      .bullet {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--primary);
+        transform: translateY(-2px);
+      }
+
+      .bullet-settled {
+        background: var(--success);
+      }
+
+      .settled-topic {
+        font-weight: 600;
+        color: var(--foreground);
+        margin-right: 6px;
+      }
+
+      details.settled-details summary {
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted-foreground);
+        list-style: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        user-select: none;
+      }
+
+      details.settled-details summary::-webkit-details-marker {
+        display: none;
+      }
+
+      details.settled-details summary::before {
+        content: "▸";
+        display: inline-block;
+        transition: transform 120ms ease;
+      }
+
+      details.settled-details[open] summary::before {
+        transform: rotate(90deg);
+      }
+
+      details.settled-details[open] summary {
+        margin-bottom: 8px;
+      }
+
+      /* Questions list */
+      .questions-group {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .question-card {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        transition: border-color 120ms ease;
+      }
+
+      .question-card[data-decision="accept"] {
+        border-color: color-mix(in srgb, var(--success) 38%, var(--border));
+      }
+
+      .question-card[data-decision="custom"] {
+        border-color: color-mix(in srgb, var(--info, var(--primary)) 40%, var(--border));
+      }
+
+      .question-card[data-decision="discuss"] {
+        border-color: color-mix(in srgb, var(--warning) 44%, var(--border));
+      }
+
+      .question-topbar {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .question-heading {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        flex-wrap: wrap;
+        min-width: 0;
+        flex: 1 1 260px;
+      }
+
+      .q-num {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--primary);
+        flex-shrink: 0;
+      }
+
+      .q-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--foreground);
+        line-height: 1.35;
+      }
+
+      .branch-tag {
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--muted-foreground);
+        background: var(--secondary);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 1px 6px;
+        line-height: 1.35;
+      }
+
+      /* Segmented decision selector: Accept / Custom / Discuss */
+      .action-group {
+        display: inline-flex;
+        align-items: center;
+        background: var(--secondary);
+        border: 1px solid var(--border);
+        border-radius: calc(var(--radius) - 2px);
+        padding: 2px;
+        gap: 2px;
+        flex-shrink: 0;
+      }
+
+      .action-btn {
+        appearance: none;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--muted-foreground);
+        font-family: var(--font-sans);
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 1;
+        padding: 6px 10px;
+        border-radius: calc(var(--radius) - 4px);
+        cursor: pointer;
+        transition:
+          background-color 100ms ease,
+          color 100ms ease,
+          border-color 100ms ease;
+      }
+
+      .action-btn:hover:not([aria-pressed="true"]) {
+        color: var(--foreground);
+        background: color-mix(in srgb, var(--foreground) 6%, transparent);
+      }
+
+      .action-btn:focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 1px;
+      }
+
+      .action-btn[data-choice="accept"][aria-pressed="true"] {
+        background: color-mix(in srgb, var(--success) 16%, transparent);
+        color: var(--success);
+        border-color: color-mix(in srgb, var(--success) 38%, transparent);
+      }
+
+      .action-btn[data-choice="custom"][aria-pressed="true"] {
+        background: color-mix(in srgb, var(--info, var(--primary)) 15%, transparent);
+        color: var(--info, var(--primary));
+        border-color: color-mix(in srgb, var(--info, var(--primary)) 36%, transparent);
+      }
+
+      .action-btn[data-choice="discuss"][aria-pressed="true"] {
+        background: var(--warning-surface, color-mix(in srgb, var(--warning) 16%, transparent));
+        color: var(--warning);
+        border-color: color-mix(in srgb, var(--warning) 40%, transparent);
+      }
+
+      /* Markdown prose styling */
+      .prose {
+        color: var(--foreground);
+        max-width: 72ch;
+        overflow-wrap: anywhere;
+      }
+
+      .prose p {
+        margin: 0 0 6px;
+      }
+
+      .prose p:last-child {
+        margin-bottom: 0;
+      }
+
+      .prose ul,
+      .prose ol {
+        margin: 4px 0 6px;
+        padding-left: 20px;
+      }
+
+      .prose ul:last-child,
+      .prose ol:last-child {
+        margin-bottom: 0;
+      }
+
+      .prose li + li {
+        margin-top: 2px;
+      }
+
+      .prose blockquote {
+        margin: 6px 0;
+        padding: 2px 0 2px 10px;
+        border-left: 2px solid var(--border);
+        color: var(--muted-foreground);
+      }
+
+      .prose code {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        background: color-mix(in srgb, var(--foreground) 7%, transparent);
+        padding: 1px 4px;
+        border-radius: 4px;
+      }
+
+      .prose pre {
+        margin: 6px 0;
+        padding: 10px 12px;
+        background: var(--code-background, var(--secondary));
+        border: 1px solid var(--border);
+        border-radius: calc(var(--radius) - 2px);
+        overflow-x: auto;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        line-height: 1.45;
+      }
+
+      .prose pre code {
+        background: none;
+        padding: 0;
+        border-radius: 0;
+      }
+
+      .prose pre:last-child {
+        margin-bottom: 0;
+      }
+
+      /* Clickable options list */
+      .options-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .option-btn {
+        appearance: none;
+        width: 100%;
+        text-align: left;
+        display: grid;
+        grid-template-columns: 16px 1fr;
+        gap: 10px;
+        align-items: start;
+        padding: 8px 10px;
+        background: var(--background);
+        color: var(--foreground);
+        border: 1px solid var(--border);
+        border-radius: calc(var(--radius) - 2px);
+        font-family: var(--font-sans);
+        font-size: 13px;
+        line-height: 1.45;
+        cursor: pointer;
+        transition:
+          border-color 100ms ease,
+          background-color 100ms ease;
+      }
+
+      .option-btn:hover {
+        border-color: color-mix(in srgb, var(--primary) 50%, var(--border));
+        background: color-mix(in srgb, var(--primary) 4%, var(--background));
+      }
+
+      .option-btn:focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 1px;
+      }
+
+      .option-btn[aria-pressed="true"] {
+        border-color: color-mix(in srgb, var(--info, var(--primary)) 55%, var(--border));
+        background: color-mix(in srgb, var(--info, var(--primary)) 9%, var(--background));
+      }
+
+      .option-btn[data-recommended="true"][aria-pressed="true"] {
+        border-color: color-mix(in srgb, var(--success) 55%, var(--border));
+        background: color-mix(in srgb, var(--success) 9%, var(--background));
+      }
+
+      .option-radio {
+        width: 14px;
+        height: 14px;
+        margin-top: 3px;
+        border-radius: 50%;
+        border: 1.5px solid var(--muted-foreground);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .option-btn[aria-pressed="true"] .option-radio {
+        border-color: var(--info, var(--primary));
+      }
+
+      .option-btn[data-recommended="true"][aria-pressed="true"] .option-radio {
+        border-color: var(--success);
+      }
+
+      .option-btn[aria-pressed="true"] .option-radio::after {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--info, var(--primary));
+      }
+
+      .option-btn[data-recommended="true"][aria-pressed="true"] .option-radio::after {
+        background: var(--success);
+      }
+
+      .option-head {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .option-label {
+        font-weight: 600;
+        color: var(--foreground);
+      }
+
+      .rec-badge {
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--success);
+        background: color-mix(in srgb, var(--success) 13%, transparent);
+        border: 1px solid color-mix(in srgb, var(--success) 30%, transparent);
+        border-radius: 4px;
+        padding: 0 5px;
+        line-height: 1.4;
+      }
+
+      .option-desc {
+        margin-top: 2px;
+        font-size: 12.5px;
+        color: var(--muted-foreground);
+      }
+
+      /* Recommended answer block */
+      .rec-box {
+        padding: 10px 12px;
+        background: var(--secondary);
+        border-left: 2px solid var(--success);
+        border-radius: 0 calc(var(--radius) - 2px) calc(var(--radius) - 2px) 0;
+        transition:
+          opacity 120ms ease,
+          border-color 120ms ease;
+      }
+
+      .question-card[data-decision="custom"] .rec-box {
+        opacity: 0.48;
+        border-left-color: var(--muted-foreground);
+      }
+
+      .question-card[data-decision="discuss"] .rec-box {
+        opacity: 0.55;
+        border-left-color: var(--warning);
+      }
+
+      .rec-label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted-foreground);
+        margin-bottom: 4px;
+      }
+
+      /* Inline reply field */
+      .answer-input {
+        width: 100%;
+        min-height: 36px;
+        padding: 8px 10px;
+        background: var(--background);
+        color: var(--foreground);
+        border: 1px solid var(--border);
+        border-radius: calc(var(--radius) - 2px);
+        font-family: var(--font-sans);
+        font-size: 13px;
+        line-height: 1.45;
+        resize: none;
+        overflow: hidden;
+      }
+
+      .answer-input::placeholder {
+        color: var(--muted-foreground);
+      }
+
+      .answer-input:focus {
+        outline: none;
+        border-color: var(--ring);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--ring) 25%, transparent);
+      }
+
+      .answer-input[data-needs-input="true"] {
+        border-color: color-mix(in srgb, var(--info, var(--primary)) 55%, var(--border));
+      }
+
+      /* Bottom follow-up prompt card */
+      .prompt-card {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .prompt-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .prompt-meta {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .tally {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 12px;
+        color: var(--muted-foreground);
+      }
+
+      .tally-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+      }
+
+      .dot-accept {
+        background: var(--success);
+      }
+
+      .dot-custom {
+        background: var(--info, var(--primary));
+      }
+
+      .dot-discuss {
+        background: var(--warning);
+      }
+
+      .copy-btn {
+        appearance: none;
+        border: 1px solid transparent;
+        background: var(--primary);
+        color: var(--primary-foreground);
+        font-family: var(--font-sans);
+        font-size: 12.5px;
+        font-weight: 500;
+        padding: 6px 12px;
+        border-radius: calc(var(--radius) - 2px);
+        cursor: pointer;
+        transition:
+          opacity 100ms ease,
+          background-color 100ms ease;
+      }
+
+      .copy-btn:hover {
+        opacity: 0.92;
+      }
+
+      .copy-btn:focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+      }
+
+      .copy-btn[data-copied="true"] {
+        background: var(--success);
+        color: var(--success-foreground, #ffffff);
+      }
+
+      .prompt-output {
+        width: 100%;
+        min-height: 110px;
+        padding: 12px;
+        background: var(--code-background, var(--secondary));
+        color: var(--foreground);
+        border: 1px solid var(--border);
+        border-radius: calc(var(--radius) - 2px);
+        font-family: var(--font-mono);
+        font-size: 12px;
+        line-height: 1.5;
+        resize: vertical;
+        white-space: pre-wrap;
+      }
+
+      .prompt-output:focus {
+        outline: none;
+        border-color: var(--ring);
+      }
+
+      .empty-state {
+        color: var(--muted-foreground);
+        margin: 0;
+      }
+
+      @media (max-width: 480px) {
+        .surface {
+          padding: 12px;
+        }
+
+        .action-btn {
+          padding: 6px 8px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app" id="app"></main>
+
+    <script id="grilling-data" type="application/json">
+      __GRILLING_DATA__
+    </script>
+    <script>
+      (function () {
+        // Activate standalone theme only when T3 Code's host variables are absent.
+        var rootBg = getComputedStyle(document.documentElement).getPropertyValue("--background").trim();
+        if (!rootBg) {
+          document.documentElement.classList.add("standalone");
+        }
+
+        var dataEl = document.getElementById("grilling-data");
+        var appEl = document.getElementById("app");
+        var data;
+        try {
+          data = JSON.parse(dataEl.textContent);
+        } catch (err) {
+          appEl.innerHTML =
+            '<section class="surface"><p class="empty-state">No grilling payload loaded. Render this template with <code>scripts/render.ts</code>.</p></section>';
+          return;
+        }
+
+        function escapeHtml(str) {
+          return String(str)
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;")
+            .replaceAll("'", "&#39;");
+        }
+
+        function renderInline(text) {
+          var codeTokens = [];
+          var withPlaceholders = escapeHtml(text).replace(/`([^`\n]+)`/g, function (_, code) {
+            var idx = codeTokens.length;
+            codeTokens.push("<code>" + code + "</code>");
+            return "\u0000CODE" + idx + "\u0000";
+          });
+
+          withPlaceholders = withPlaceholders
+            .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, function (_, label, href) {
+              return '<a href="' + href + '" target="_blank" rel="noopener noreferrer">' + label + "</a>";
+            })
+            .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+            .replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, "$1<em>$2</em>")
+            .replace(/(^|[\s(])_([^_\n]+)_(?=[\s).,!?:;]|$)/g, "$1<em>$2</em>");
+
+          return withPlaceholders.replace(/\u0000CODE(\d+)\u0000/g, function (_, idx) {
+            return codeTokens[Number(idx)];
+          });
+        }
+
+        function renderMarkdown(md) {
+          var src = String(md || "")
+            .replace(/\r\n/g, "\n")
+            .trim();
+          if (!src) return "";
+          var fenceRe = /```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g;
+          var parts = [];
+          var last = 0;
+          var match;
+          while ((match = fenceRe.exec(src)) !== null) {
+            if (match.index > last) {
+              parts.push({ type: "text", value: src.slice(last, match.index) });
+            }
+            parts.push({ type: "code", value: match[2].replace(/\n$/, "") });
+            last = fenceRe.lastIndex;
+          }
+          if (last < src.length) {
+            parts.push({ type: "text", value: src.slice(last) });
+          }
+
+          return parts
+            .map(function (part) {
+              if (part.type === "code") {
+                return "<pre><code>" + escapeHtml(part.value) + "</code></pre>";
+              }
+              var blocks = part.value.trim().split(/\n{2,}/);
+              return blocks
+                .filter(Boolean)
+                .map(function (block) {
+                  var lines = block.split("\n");
+                  if (
+                    lines.every(function (l) {
+                      return /^\s*[-*]\s+/.test(l);
+                    })
+                  ) {
+                    return (
+                      "<ul>" +
+                      lines
+                        .map(function (l) {
+                          return "<li>" + renderInline(l.replace(/^\s*[-*]\s+/, "")) + "</li>";
+                        })
+                        .join("") +
+                      "</ul>"
+                    );
+                  }
+                  if (
+                    lines.every(function (l) {
+                      return /^\s*\d+\.\s+/.test(l);
+                    })
+                  ) {
+                    return (
+                      "<ol>" +
+                      lines
+                        .map(function (l) {
+                          return "<li>" + renderInline(l.replace(/^\s*\d+\.\s+/, "")) + "</li>";
+                        })
+                        .join("") +
+                      "</ol>"
+                    );
+                  }
+                  if (
+                    lines.every(function (l) {
+                      return /^\s*>\s?/.test(l);
+                    })
+                  ) {
+                    var inner = lines
+                      .map(function (l) {
+                        return renderInline(l.replace(/^\s*>\s?/, ""));
+                      })
+                      .join("<br>");
+                    return "<blockquote>" + inner + "</blockquote>";
+                  }
+                  return "<p>" + lines.map(renderInline).join("<br>") + "</p>";
+                })
+                .join("");
+            })
+            .join("");
+        }
+
+        function el(tag, attrs, children) {
+          var node = document.createElement(tag);
+          if (attrs) {
+            Object.keys(attrs).forEach(function (k) {
+              var v = attrs[k];
+              if (v === undefined || v === null || v === false) return;
+              if (k === "class") node.className = v;
+              else if (k === "text") node.textContent = v;
+              else if (k === "html") node.innerHTML = v;
+              else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2), v);
+              else if (v === true) node.setAttribute(k, "");
+              else node.setAttribute(k, String(v));
+            });
+          }
+          if (children) {
+            (Array.isArray(children) ? children : [children]).forEach(function (child) {
+              if (child) node.appendChild(child);
+            });
+          }
+          return node;
+        }
+
+        function autoResize(textarea) {
+          textarea.style.height = "auto";
+          textarea.style.height = Math.max(textarea.scrollHeight + 2, 36) + "px";
+        }
+
+        var questions = Array.isArray(data.questions) ? data.questions : [];
+        var facts = Array.isArray(data.facts) ? data.facts : [];
+        var settled = Array.isArray(data.settled) ? data.settled : [];
+        var globalNotes = "";
+
+        var state = questions.map(function (q, idx) {
+          var options = Array.isArray(q.options) ? q.options : [];
+          var recOpt = options.find(function (o) {
+            return o && o.recommended === true;
+          });
+          return {
+            id: q.id || "Q" + (idx + 1),
+            question: q,
+            options: options,
+            recommendedOption: recOpt ? recOpt.label : null,
+            selectedOption: recOpt ? recOpt.label : null,
+            decision: "accept",
+            answer: "",
+          };
+        });
+
+        // 1. Round context / overview card
+        var hasRound = data.round !== undefined && data.round !== null && String(data.round).trim() !== "";
+        var headingTitle = data.title || "Design tree grilling";
+        var defaultStatus =
+          questions.length > 0
+            ? questions.length +
+              (questions.length === 1 ? " question" : " questions") +
+              (settled.length > 0 ? " · " + settled.length + " settled" : "")
+            : settled.length > 0
+              ? "Frontier empty · " + settled.length + " settled"
+              : "Frontier empty";
+
+        var overviewChildren = [
+          el("div", { class: "section-head" }, [
+            el("div", { class: "section-head-left" }, [
+              el("h2", { class: "section-title", text: headingTitle }),
+              hasRound ? el("span", { class: "round-pill", text: "Round " + data.round }) : null,
+            ]),
+            el("span", { class: "status-note", text: data.statusNote || defaultStatus }),
+          ]),
+        ];
+
+        if (data.summary) {
+          overviewChildren.push(el("div", { class: "prose context-body", html: renderMarkdown(data.summary) }));
+        }
+
+        if (facts.length > 0) {
+          var factsList = el("ul", { class: "facts-list" });
+          facts.forEach(function (fact) {
+            factsList.appendChild(
+              el("li", null, [
+                el("span", { class: "bullet" }),
+                el("div", { class: "prose", html: renderInline(fact) }),
+              ]),
+            );
+          });
+          overviewChildren.push(
+            el("div", { class: "context-sub" }, [el("span", { class: "sub-label", text: "Facts checked" }), factsList]),
+          );
+        }
+
+        if (settled.length > 0) {
+          var settledList = el("ul", { class: "settled-list" });
+          settled.forEach(function (item) {
+            var content = el("div", { class: "prose" });
+            if (item.topic) {
+              content.appendChild(el("span", { class: "settled-topic", text: item.topic + ":" }));
+            }
+            content.appendChild(el("span", { html: renderInline(item.decision || "") }));
+            settledList.appendChild(el("li", null, [el("span", { class: "bullet bullet-settled" }), content]));
+          });
+          var detailsAttrs = { class: "settled-details" };
+          if (settled.length <= 4 || questions.length === 0) {
+            detailsAttrs.open = true;
+          }
+          var settledDetails = el("details", detailsAttrs, [
+            el("summary", { text: "Settled so far (" + settled.length + ")" }),
+            settledList,
+          ]);
+          overviewChildren.push(el("div", { class: "context-sub" }, [settledDetails]));
+        }
+
+        appEl.appendChild(el("section", { class: "surface" }, overviewChildren));
+
+        // 2. Frontier question cards
+        var promptOutputEl;
+        var tallyAcceptEl;
+        var tallyCustomEl;
+        var tallyDiscussEl;
+        var copyBtnEl;
+
+        function indentMultiline(text) {
+          return text
+            .split("\n")
+            .map(function (line) {
+              return "   " + line;
+            })
+            .join("\n");
+        }
+
+        function buildPrompt() {
+          var notes = globalNotes.trim();
+          if (state.length === 0) {
+            if (!notes) {
+              return "I confirm we have reached a shared understanding. You may proceed.";
+            }
+            return "We are close, but please address these notes before proceeding:\n\n" + notes;
+          }
+
+          var acceptCount = 0;
+          var customCount = 0;
+          var discussCount = 0;
+          state.forEach(function (entry) {
+            if (entry.decision === "accept") acceptCount++;
+            else if (entry.decision === "custom") customCount++;
+            else discussCount++;
+          });
+
+          if (tallyAcceptEl) tallyAcceptEl.textContent = acceptCount + " accept";
+          if (tallyCustomEl) tallyCustomEl.textContent = customCount + " custom";
+          if (tallyDiscussEl) tallyDiscussEl.textContent = discussCount + " discuss";
+
+          var roundLabel = hasRound ? "Round " + data.round : "this round";
+          var lines = [];
+          if (discussCount > 0) {
+            lines.push(
+              "Here are my answers for " +
+                roundLabel +
+                " of grilling. Treat [ACCEPT] and [CUSTOM] items as settled decisions (incorporating any notes), and keep [DISCUSS] items open by addressing my questions or pushback and revisiting them next round. Look up any facts needed for newly unblocked questions, then present the next frontier round in a new grilling HTML sheet (or summarize the final shared understanding if the frontier is empty). Do not implement anything yet.",
+            );
+          } else {
+            lines.push(
+              "Here are my answers for " +
+                roundLabel +
+                " of grilling. Treat these decisions as settled (incorporating any notes), look up any facts needed for newly unblocked questions, and present the next frontier round in a new grilling HTML sheet (or summarize the final shared understanding if the frontier is empty). Do not implement anything yet.",
+            );
+          }
+
+          lines.push("");
+
+          state.forEach(function (entry) {
+            var q = entry.question;
+            var tag = entry.decision.toUpperCase();
+            var title = q.title || entry.id;
+            var ans = entry.answer.trim();
+
+            if (entry.decision === "accept") {
+              if (ans) {
+                lines.push(entry.id + " [" + tag + "] " + title + ": accept recommended answer with notes:");
+                lines.push(indentMultiline(ans));
+              } else {
+                lines.push(entry.id + " [" + tag + "] " + title + ": accept recommended answer.");
+              }
+            } else if (entry.decision === "custom") {
+              if (entry.selectedOption && ans) {
+                lines.push(entry.id + " [" + tag + "] " + title + ': select "' + entry.selectedOption + '".');
+                lines.push("   Notes: " + ans.replace(/\n/g, "\n   "));
+              } else if (entry.selectedOption) {
+                lines.push(entry.id + " [" + tag + "] " + title + ': select "' + entry.selectedOption + '".');
+              } else if (ans) {
+                lines.push(entry.id + " [" + tag + "] " + title + ":");
+                lines.push(indentMultiline(ans));
+              } else {
+                lines.push(entry.id + " [" + tag + "] " + title + ": (answer not entered yet)");
+              }
+            } else {
+              if (ans) {
+                lines.push(
+                  entry.id + " [" + tag + "] " + title + ": do not settle yet; address and revisit next round.",
+                );
+                lines.push(indentMultiline(ans));
+              } else {
+                lines.push(
+                  entry.id +
+                    " [" +
+                    tag +
+                    "] " +
+                    title +
+                    ": do not settle yet; unpack trade-offs or revisit next round.",
+                );
+              }
+            }
+          });
+
+          if (notes) {
+            lines.push("");
+            lines.push("General notes:");
+            lines.push(notes);
+          }
+
+          return lines.join("\n");
+        }
+
+        function refreshPrompt() {
+          if (!promptOutputEl) return;
+          promptOutputEl.value = buildPrompt();
+          promptOutputEl.style.height = "auto";
+          promptOutputEl.style.height = Math.min(Math.max(promptOutputEl.scrollHeight + 4, 110), 440) + "px";
+        }
+
+        if (state.length > 0) {
+          var group = el("section", { class: "questions-group" });
+
+          state.forEach(function (entry) {
+            var q = entry.question;
+            var card = el("article", { class: "surface question-card", "data-decision": entry.decision });
+
+            var actionGroup = el("div", {
+              class: "action-group",
+              role: "group",
+              "aria-label": "Decision for " + entry.id,
+            });
+
+            var choices = [
+              { id: "accept", label: "Accept", title: "Accept recommended answer" },
+              { id: "custom", label: "Custom", title: "Pick another option or write your own answer" },
+              { id: "discuss", label: "Discuss", title: "Keep open — ask for more info, push back, or revisit" },
+            ];
+
+            var actionBtns = [];
+            var optionBtns = [];
+            var answerEl;
+
+            function placeholderFor() {
+              if (entry.decision === "accept") {
+                return "Optional note or caveat (or switch to Custom to override)...";
+              }
+              if (entry.decision === "custom") {
+                return entry.selectedOption
+                  ? 'Optional details or caveats for "' + entry.selectedOption + '"...'
+                  : "Write your answer or decision...";
+              }
+              return "Question, pushback, or what should be looked up (optional)...";
+            }
+
+            function syncCardUi() {
+              card.setAttribute("data-decision", entry.decision);
+              actionBtns.forEach(function (b) {
+                b.setAttribute("aria-pressed", b.getAttribute("data-choice") === entry.decision ? "true" : "false");
+              });
+              optionBtns.forEach(function (b) {
+                b.setAttribute(
+                  "aria-pressed",
+                  entry.selectedOption !== null && b.getAttribute("data-option") === entry.selectedOption
+                    ? "true"
+                    : "false",
+                );
+              });
+              if (answerEl) {
+                answerEl.setAttribute("placeholder", placeholderFor());
+                var needsInput =
+                  entry.decision === "custom" && !entry.selectedOption && entry.answer.trim().length === 0;
+                if (needsInput) answerEl.setAttribute("data-needs-input", "true");
+                else answerEl.removeAttribute("data-needs-input");
+              }
+            }
+
+            choices.forEach(function (ch) {
+              var btn = el("button", {
+                type: "button",
+                class: "action-btn",
+                "data-choice": ch.id,
+                "aria-pressed": entry.decision === ch.id ? "true" : "false",
+                title: ch.title,
+                text: ch.label,
+                onclick: function () {
+                  entry.decision = ch.id;
+                  if (ch.id === "accept") {
+                    entry.selectedOption = entry.recommendedOption;
+                  } else if (ch.id === "custom") {
+                    if (entry.selectedOption && entry.selectedOption === entry.recommendedOption) {
+                      entry.selectedOption = null;
+                    }
+                  } else {
+                    entry.selectedOption = null;
+                  }
+                  syncCardUi();
+                  refreshPrompt();
+                  if ((ch.id === "custom" && !entry.selectedOption) || ch.id === "discuss") {
+                    answerEl.focus();
+                  }
+                },
+              });
+              actionBtns.push(btn);
+              actionGroup.appendChild(btn);
+            });
+
+            var heading = el("div", { class: "question-heading" }, [
+              el("span", { class: "q-num", text: entry.id }),
+              el("span", { class: "q-title", text: q.title }),
+              q.branch ? el("span", { class: "branch-tag", text: q.branch }) : null,
+            ]);
+
+            card.appendChild(el("div", { class: "question-topbar" }, [heading, actionGroup]));
+            card.appendChild(el("div", { class: "prose", html: renderMarkdown(q.body) }));
+
+            // Optional clickable choices
+            if (entry.options.length > 0) {
+              var optionsList = el("div", {
+                class: "options-list",
+                role: "group",
+                "aria-label": "Options for " + entry.id,
+              });
+              entry.options.forEach(function (opt) {
+                var isRec = opt.recommended === true;
+                var optBtn = el(
+                  "button",
+                  {
+                    type: "button",
+                    class: "option-btn",
+                    "data-option": opt.label,
+                    "data-recommended": isRec ? "true" : "false",
+                    "aria-pressed": entry.selectedOption === opt.label ? "true" : "false",
+                    onclick: function () {
+                      entry.selectedOption = opt.label;
+                      entry.decision = isRec ? "accept" : "custom";
+                      syncCardUi();
+                      refreshPrompt();
+                    },
+                  },
+                  [
+                    el("span", { class: "option-radio", "aria-hidden": "true" }),
+                    el("div", null, [
+                      el("div", { class: "option-head" }, [
+                        el("span", { class: "option-label", text: opt.label }),
+                        isRec ? el("span", { class: "rec-badge", text: "Recommended" }) : null,
+                      ]),
+                      opt.description
+                        ? el("div", { class: "option-desc prose", html: renderInline(opt.description) })
+                        : null,
+                    ]),
+                  ],
+                );
+                optionBtns.push(optBtn);
+                optionsList.appendChild(optBtn);
+              });
+              card.appendChild(optionsList);
+            }
+
+            // Recommended answer box
+            card.appendChild(
+              el("div", { class: "rec-box" }, [
+                el("span", { class: "rec-label", text: "Recommended" }),
+                el("div", { class: "prose", html: renderMarkdown(q.recommendation) }),
+              ]),
+            );
+
+            // Inline answer / note input
+            answerEl = el("textarea", {
+              class: "answer-input",
+              rows: 1,
+              placeholder: placeholderFor(),
+              "aria-label": "Answer or notes for " + entry.id,
+              oninput: function (e) {
+                entry.answer = e.target.value;
+                autoResize(e.target);
+                syncCardUi();
+                refreshPrompt();
+              },
+            });
+            card.appendChild(answerEl);
+
+            group.appendChild(card);
+          });
+
+          appEl.appendChild(group);
+        }
+
+        // 3. Bottom follow-up prompt section
+        tallyAcceptEl = el("span", { text: "0 accept" });
+        tallyCustomEl = el("span", { text: "0 custom" });
+        tallyDiscussEl = el("span", { text: "0 discuss" });
+
+        var tally =
+          state.length > 0
+            ? el("div", { class: "tally" }, [
+                el("span", { class: "tally-item" }, [el("span", { class: "dot dot-accept" }), tallyAcceptEl]),
+                el("span", { class: "tally-item" }, [el("span", { class: "dot dot-custom" }), tallyCustomEl]),
+                el("span", { class: "tally-item" }, [el("span", { class: "dot dot-discuss" }), tallyDiscussEl]),
+              ])
+            : null;
+
+        var copyResetTimer = null;
+        copyBtnEl = el("button", {
+          type: "button",
+          class: "copy-btn",
+          text: "Copy prompt",
+          onclick: function () {
+            var text = promptOutputEl.value;
+            function markCopied() {
+              copyBtnEl.textContent = "Copied";
+              copyBtnEl.setAttribute("data-copied", "true");
+              clearTimeout(copyResetTimer);
+              copyResetTimer = setTimeout(function () {
+                copyBtnEl.textContent = "Copy prompt";
+                copyBtnEl.removeAttribute("data-copied");
+              }, 1800);
+            }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(markCopied, function () {
+                promptOutputEl.select();
+                document.execCommand("copy");
+                markCopied();
+              });
+            } else {
+              promptOutputEl.select();
+              document.execCommand("copy");
+              markCopied();
+            }
+          },
+        });
+
+        var generalInput = el("textarea", {
+          class: "answer-input",
+          rows: 1,
+          placeholder:
+            state.length > 0
+              ? "General notes, new constraints, or settled decisions to revisit..."
+              : "Any corrections or extra constraints before proceeding (optional)...",
+          "aria-label": "General notes",
+          oninput: function (e) {
+            globalNotes = e.target.value;
+            autoResize(e.target);
+            refreshPrompt();
+          },
+        });
+
+        promptOutputEl = el("textarea", {
+          class: "prompt-output",
+          readonly: true,
+          "aria-label": "Generated follow-up prompt",
+        });
+
+        var promptCard = el("section", { class: "surface prompt-card" }, [
+          el("div", { class: "prompt-header" }, [
+            el("div", { class: "prompt-meta" }, [
+              el("h2", { class: "section-title", text: "Follow-up prompt" }),
+              tally,
+            ]),
+            copyBtnEl,
+          ]),
+          generalInput,
+          promptOutputEl,
+        ]);
+
+        appEl.appendChild(promptCard);
+        refreshPrompt();
+      })();
+    </script>
+  </body>
+</html>
