@@ -2,6 +2,7 @@
 name: weekly-update
 description: Draft and apply the invoking user's own updates to the Sheer Weekly Recap Google Doc, from their sprint issues and their past week of GitHub activity. Always presents a draft for approval before editing the doc.
 disable-model-invocation: true
+targets: [pi]
 ---
 
 # Weekly update
@@ -24,9 +25,9 @@ The flow is: find the doc, gather, draft, wait for approval, apply, verify, chec
 
 ## Google tools
 
-Tool names differ by agent. Claude Code has `read_doc` and `update_doc` from the Google Docs connector, and `search_files` and `read_file_content` from the Google Drive connector. Pi has Google's `google-docs` (`read_doc`, `update_doc`) and `google-drive` MCP servers in the work profile with a PII-approved model. Load deferred tools before deciding one is missing.
+Google's `google-docs` (`read_doc`, `update_doc`) and `google-drive` (`search_files`, `read_file_content`) MCP servers are available in the work profile with a PII-approved model. Load deferred tools before deciding one is missing.
 
-If this agent has no tool that writes to Google Docs, still complete the draft. Then say this agent cannot apply it, and that Claude Code can.
+If no tool that writes to Google Docs is available, still complete the draft. Then say it cannot be applied, and that it needs the work profile and a PII-approved model.
 
 ## 1. Find the doc
 
