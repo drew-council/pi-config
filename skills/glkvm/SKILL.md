@@ -2,7 +2,6 @@
 name: glkvm
 description: Manually invoked control of the configured PC through the GLKVM at kvm.home.drewcouncil.com. Supports screenshots, keyboard, mouse, OCR, Fingerbot, and API inspection.
 disable-model-invocation: true
-targets: [pi, codex]
 compatibility: Requires network access to kvm.home.drewcouncil.com.
 ---
 
