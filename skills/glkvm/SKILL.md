@@ -1,6 +1,6 @@
 ---
 name: glkvm
-description: Manually invoked control of the configured PC through the GLKVM at kvm.home.drewcouncil.com. Supports screenshots, keyboard, mouse, OCR, Fingerbot, and API inspection.
+description: Manually invoked control of the configured PC through the GLKVM at kvm.home.drewcouncil.com. Supports screenshots, keyboard, mouse, and API inspection.
 disable-model-invocation: true
 compatibility: Requires network access to kvm.home.drewcouncil.com.
 ---
@@ -10,22 +10,22 @@ compatibility: Requires network access to kvm.home.drewcouncil.com.
 ## Fixed setup
 
 - GLKVM: `https://kvm.home.drewcouncil.com`
-- Deterministic CLI: `{{skillDir}}/scripts/glkvm.py`
+- Deterministic CLI: `{{skillDir}}/scripts/glkvm.ts`
 
-Do not ask for the address, username, or password, and do not use the curl examples below for real interactions. The CLI has the setup embedded, never prints the password, and caches only GLKVM session cookies. Always invoke it by the home-relative path shown here; never resolve `scripts/glkvm.py` relative to the session's working directory.
+Do not ask for the address, username, or password, and do not use the curl examples below for real interactions. The CLI has the setup embedded, never prints the password, and caches only GLKVM session cookies. Always invoke it by the home-relative path shown here; never resolve `scripts/glkvm.ts` relative to the session's working directory.
 
 ## Initialization
 
 First try a read-only command, which reuses the cached session:
 
 ```bash
-{{skillDir}}/scripts/glkvm.py status
+{{skillDir}}/scripts/glkvm.ts status
 ```
 
 Only if it says the session is missing or expired, run this once:
 
 ```bash
-{{skillDir}}/scripts/glkvm.py login
+{{skillDir}}/scripts/glkvm.ts login
 ```
 
 Do not run it again while the cached session works.
@@ -35,17 +35,17 @@ Do not run it again while the cached session works.
 The session can have any working directory. Invoke the CLI with its home-relative path. Start by observing, perform the smallest action needed, then observe again:
 
 ```bash
-{{skillDir}}/scripts/glkvm.py snapshot
+{{skillDir}}/scripts/glkvm.ts snapshot
 # Read /tmp/glkvm_snapshot.jpg with the read tool.
-{{skillDir}}/scripts/glkvm.py --help
+{{skillDir}}/scripts/glkvm.ts --help
 ```
 
-Common deterministic commands (set `GLKVM={{skillDir}}/scripts/glkvm.py` to shorten repeated calls):
+Common deterministic commands (set `GLKVM={{skillDir}}/scripts/glkvm.ts` to shorten repeated calls):
 
 ```bash
 $GLKVM status
-$GLKVM snapshot [--full] [--ocr]
-$GLKVM key KEY_ENTER
+$GLKVM snapshot [--full]
+$GLKVM key Enter [--state press|release]
 $GLKVM shortcut 'ControlLeft,KeyC'
 $GLKVM type 'literal text' [--slow]
 $GLKVM move-pixel X Y --width W --height H
@@ -53,12 +53,14 @@ $GLKVM click [--button left|right|middle]
 $GLKVM relative DX DY
 $GLKVM scroll DY
 $GLKVM reset
-$GLKVM fingerbot status
 ```
 
 - Always view a fresh screenshot before deciding coordinates and after an action to verify it.
+- `snapshot` starts the video streamer itself when nobody is viewing. That adds a few seconds, or up to about 15 when there is no video.
+- After `key --state press`, always send the matching `--state release`. Use `reset` if a key is stuck.
+- The first `scroll` after a `move-pixel` sometimes has no visible effect, although the API returns ok. The cause is unknown. Take a snapshot and scroll again if nothing moved.
 - Do not type or click unless the current screenshot makes the target and effect clear.
-- Treat Fingerbot presses, PC power operations, KVM reboot, firmware operations, and remote-media operations as destructive/high-impact. Obtain explicit user confirmation immediately before them. The CLI also confirms Fingerbot presses interactively.
+- Treat PC power operations, KVM reboot, firmware operations, and remote-media operations as destructive/high-impact. Obtain explicit user confirmation immediately before them.
 - The remainder of this document is the original skill's API reference. It explains behavior and key names, but its generic `<IP>` curl snippets are reference-only. Use the home-relative CLI path above, never raw curl, for this installation.
 
 ---
@@ -80,17 +82,12 @@ curl -sk -b /tmp/glkvm_cookies.txt \
   --output /tmp/glkvm_snapshot.jpg
 ```
 
-**Screenshot with OCR recognition (returns text):**
-```bash
-curl -sk -b /tmp/glkvm_cookies.txt \
-  "https://<IP>/api/streamer/snapshot?ocr=true&ocr_langs=chi_sim,eng"
-```
+The API returns 503 unless a viewer is connected, meaning an open WebSocket to `/api/ws?stream=1`. The CLI opens one when needed.
 
 **Parameter description:**
 - `save=true`: Save screenshot to device disk
 - `load=true`: Load previously saved screenshot without re-capturing
 - `allow_offline=true`: Allow response even when video stream is offline
-- `ocr_left/ocr_top/ocr_right/ocr_bottom`: OCR region coordinates (-1 = no crop)
 
 **Working principle: After taking a screenshot, you must use the Read tool to view the image, understand the current screen state, then decide the next action.**
 
@@ -103,25 +100,30 @@ curl -sk -b /tmp/glkvm_cookies.txt \
 ```bash
 # Full click (press + release)
 curl -sk -b /tmp/glkvm_cookies.txt -X POST \
-  "https://<IP>/api/hid/events/send_key?key=KEY_A"
+  "https://<IP>/api/hid/events/send_key?key=KeyA"
 
 # Press only
 curl -sk -b /tmp/glkvm_cookies.txt -X POST \
-  "https://<IP>/api/hid/events/send_key?key=KEY_A&state=true"
+  "https://<IP>/api/hid/events/send_key?key=KeyA&state=true"
 
 # Release only
 curl -sk -b /tmp/glkvm_cookies.txt -X POST \
-  "https://<IP>/api/hid/events/send_key?key=KEY_A&state=false"
+  "https://<IP>/api/hid/events/send_key?key=KeyA&state=false"
 ```
 
-Common key names (USB HID keycodes):
-- Letters: `KEY_A` ~ `KEY_Z`
-- Numbers: `KEY_1` ~ `KEY_0`
-- Function keys: `KEY_F1` ~ `KEY_F12`
-- Special keys: `KEY_ENTER`, `KEY_BACKSPACE`, `KEY_TAB`, `KEY_ESC`, `KEY_SPACE`
-- Arrow keys: `KEY_UP`, `KEY_DOWN`, `KEY_LEFT`, `KEY_RIGHT`
-- Modifier keys: `KEY_LEFTCTRL`, `KEY_LEFTSHIFT`, `KEY_LEFTALT`, `KEY_LEFTMETA`
-- Others: `KEY_DELETE`, `KEY_HOME`, `KEY_END`, `KEY_PAGEUP`, `KEY_PAGEDOWN`, `KEY_INSERT`
+Key names are case-sensitive Web `KeyboardEvent.code` values, the same as for shortcuts:
+- Letters: `KeyA` ~ `KeyZ`
+- Numbers: `Digit0` ~ `Digit9`
+- Function keys: `F1` ~ `F12`
+- Special keys: `Enter`, `Backspace`, `Tab`, `Escape`, `Space`, `CapsLock`, `PrintScreen`, `ScrollLock`, `Pause`, `ContextMenu`
+- Arrow keys: `ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight`
+- Modifier keys: `ControlLeft`, `ShiftLeft`, `AltLeft`, `MetaLeft`, and the same with `Right`
+- Navigation: `Delete`, `Home`, `End`, `PageUp`, `PageDown`, `Insert`
+- Punctuation: `Minus`, `Equal`, `BracketLeft`, `BracketRight`, `Backslash`, `Semicolon`, `Quote`, `Backquote`, `Comma`, `Period`, `Slash`
+- Numpad: `NumLock`, `Numpad0` ~ `Numpad9`, `NumpadAdd`, `NumpadSubtract`, `NumpadMultiply`, `NumpadDivide`, `NumpadDecimal`, `NumpadEnter`
+- Volume: `AudioVolumeMute`, `AudioVolumeUp`, `AudioVolumeDown`
+
+The API rejects `KEY_*` names such as `KEY_ENTER`. The CLI translates them.
 
 ### 2b. Send Keyboard Shortcuts
 
@@ -143,8 +145,7 @@ curl -sk -b /tmp/glkvm_cookies.txt -X POST \
   "https://<IP>/api/hid/events/send_shortcut?keys=AltLeft,F4"
 ```
 
-The `keys` parameter is comma-separated, following the Web KeyboardEvent.code specification:
-`ControlLeft`, `ShiftLeft`, `AltLeft`, `MetaLeft`, `KeyA`~`KeyZ`, `Digit0`~`Digit9`, `F1`~`F12`, `Enter`, `Escape`, `Backspace`, `Tab`, `Space`, `Delete`, etc.
+The `keys` parameter is comma-separated, using the key names from 2a.
 
 ### 2c. Type Text String
 
@@ -260,82 +261,7 @@ delta_y positive = scroll up, negative = scroll down; range -127 ~ 127.
 
 ---
 
-## Feature 4: Fingerbot Physical Button Robot
-
-Fingerbot controls a physical press robot via Bluetooth to simulate pressing physical buttons (power button, reset button, etc.).
-
-### 4a. Check Connection
-
-```bash
-curl -sk -b /tmp/glkvm_cookies.txt \
-  "https://<IP>/api/fingerbot/exist"
-```
-
-Returns `result.exist: true` if the Bluetooth adapter is connected.
-
-### 4b. Check Battery
-
-```bash
-curl -sk -b /tmp/glkvm_cookies.txt \
-  "https://<IP>/api/fingerbot/battery"
-```
-
-Returns `result.battery`: battery percentage from 0 to 100.
-
-### 4c. Perform Press Click
-
-```bash
-# Short press (100ms, high angle, suitable for normal buttons)
-curl -sk -b /tmp/glkvm_cookies.txt \
-  "https://<IP>/api/fingerbot/click?press_time=100&angle_enum=2"
-
-# Short press power button to power on (500ms)
-curl -sk -b /tmp/glkvm_cookies.txt \
-  "https://<IP>/api/fingerbot/click?press_time=500&angle_enum=2"
-
-# Long press power button to force shutdown (5 seconds)
-curl -sk -b /tmp/glkvm_cookies.txt \
-  "https://<IP>/api/fingerbot/click?press_time=5000&angle_enum=2"
-
-# Press reset button (200ms)
-curl -sk -b /tmp/glkvm_cookies.txt \
-  "https://<IP>/api/fingerbot/click?press_time=200&angle_enum=2"
-```
-
-**Parameter description:**
-- `press_time`: Press duration (milliseconds), range 100~60000
-- `angle_enum`: `1` = low angle (light press), `2` = high angle (deep press)
-
-### 4d. Check Firmware Version
-
-```bash
-curl -sk -b /tmp/glkvm_cookies.txt \
-  "https://<IP>/api/fingerbot/local_version"
-```
-
----
-
-## Feature 5: ATX Power Management
-
-ATX power control is achieved through **Fingerbot physical pressing** (no separate ATX interface in the API).
-
-Before use, confirm that Fingerbot is connected and installed near the host's power/reset button:
-
-```bash
-curl -sk -b /tmp/glkvm_cookies.txt "https://<IP>/api/fingerbot/exist"
-curl -sk -b /tmp/glkvm_cookies.txt "https://<IP>/api/fingerbot/battery"
-```
-
-| Operation | Command |
-|-----------|---------|
-| Power on | `click?press_time=500&angle_enum=2` |
-| Normal shutdown (trigger ACPI) | `click?press_time=500&angle_enum=2` |
-| Force power off | `click?press_time=5000&angle_enum=2` |
-| Reset | `click?press_time=200&angle_enum=2` |
-
----
-
-## Feature 6: System Control
+## Feature 4: System Control
 
 ### Reboot GLKVM Device Itself
 
@@ -348,9 +274,9 @@ curl -sk -b /tmp/glkvm_cookies.txt -X POST \
 
 ---
 
-## Feature 7: Firmware Upgrade
+## Feature 5: Firmware Upgrade
 
-### 7a. Get Local Firmware Version
+### 5a. Get Local Firmware Version
 
 ```bash
 curl -sk -b /tmp/glkvm_cookies.txt \
@@ -361,7 +287,7 @@ Response fields:
 - `result.version`: Local firmware version string
 - `result.model`: Device model (e.g., `RM1`)
 
-### 7b. Compare with Server Version
+### 5b. Compare with Server Version
 
 ```bash
 curl -sk -b /tmp/glkvm_cookies.txt \
@@ -374,7 +300,7 @@ Response fields:
 - `result.release_note`: English release notes
 - `result.release_note_cn`: Chinese release notes
 
-### 7c. Download Firmware from Cloud (OTA)
+### 5c. Download Firmware from Cloud (OTA)
 
 Trigger cloud download (returns immediately, downloads in background):
 ```bash
@@ -398,7 +324,7 @@ curl -sk -b /tmp/glkvm_cookies.txt \
   "https://<IP>/api/upgrade/download_cancel"
 ```
 
-### 7d. Upload Firmware File Manually
+### 5d. Upload Firmware File Manually
 
 ```bash
 curl -sk -b /tmp/glkvm_cookies.txt -X POST \
@@ -411,7 +337,7 @@ curl -sk -b /tmp/glkvm_cookies.txt -X POST \
 - Firmware is saved to `/userdata/update.img` on the device
 - Response: `result.filename` (original filename) and `result.size` (bytes)
 
-### 7e. Start Firmware Upgrade
+### 5e. Start Firmware Upgrade
 
 ```bash
 # Upgrade and preserve existing config (default)
@@ -423,7 +349,7 @@ curl -sk -b /tmp/glkvm_cookies.txt -X POST \
   "https://<IP>/api/upgrade/start?save_config=false"
 ```
 
-- Must upload or download firmware first (step 7c or 7d)
+- Must upload or download firmware first (step 5c or 5d)
 - Device reboots automatically after upgrade completes
 - Response: `result.status` (`"Upgrade started"` or `"Upgrade failed"`), `result.stdout`, `result.stderr`
 
@@ -437,11 +363,11 @@ curl -sk -b /tmp/glkvm_cookies.txt -X POST \
 
 ---
 
-## Feature 8: MSD Remote ISO Download
+## Feature 6: MSD Remote ISO Download
 
 Download an ISO image from a remote URL directly to the MSD storage, without transferring through the client machine.
 
-### 8a. Remote Download to MSD
+### 6a. Remote Download to MSD
 
 ```bash
 curl -sk -b /tmp/glkvm_cookies.txt -X POST \
@@ -528,8 +454,7 @@ Initialize login -> Take screenshot to observe -> Perform action -> Take screens
 | Situation | Solution |
 |-----------|----------|
 | Login returns 401/403 | Wrong password, ask the user again |
-| Screenshot returns 503 | Video stream unavailable, check HDMI connection and retry |
+| `snapshot` reports no video | Follow the reason in the error: check that the PC is on, its display is awake, and HDMI is connected |
 | HID key stuck | Call `/api/hid/reset` to release all keys |
-| Fingerbot exist returns false | Bluetooth adapter not connected, cannot use Fingerbot/ATX |
 | Cookie expired (401) | Re-execute login process |
 | No response to operation | Take screenshot to confirm current state, then decide next step |
