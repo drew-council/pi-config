@@ -59,7 +59,7 @@ const oauth = {
   accountId: "test",
 };
 const vertex = { type: "api_key", env: vertexEnv() };
-const execResult = (stdout: string) => ({ stdout, stderr: "", code: 0, killed: false });
+const execResult = (stdout: string) => ({ stdout, stderr: "", code: 0, killed: false, truncated: false });
 
 describe("directory-based startup profiles", () => {
   test("selects the home-level profile for roots and nested projects", () => {

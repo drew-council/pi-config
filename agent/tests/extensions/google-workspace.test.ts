@@ -160,7 +160,7 @@ test("a call Google wants confirmed is repeated on MCP 2026-07-28 and the elicit
       isError: true,
     },
     vertex,
-  )) as { content: { text: string }[]; isError: boolean };
+  )) as { content: { type: string; text: string }[]; structuredContent?: unknown; isError: boolean };
 
   expect(bodies).toHaveLength(2);
   expect(bodies[0]).toMatchObject({

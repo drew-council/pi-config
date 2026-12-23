@@ -22,7 +22,13 @@ const agentDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const exec: Exec = (command, args, options = {}) =>
   new Promise((resolve) => {
     execFile(command, args, { ...options, encoding: "utf8" }, (error, stdout, stderr) => {
-      resolve({ code: error ? 1 : 0, killed: Boolean(error?.killed), stdout, stderr });
+      resolve({
+        code: error ? 1 : 0,
+        killed: Boolean(error?.killed),
+        truncated: error?.code === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER",
+        stdout,
+        stderr,
+      });
     });
   });
 

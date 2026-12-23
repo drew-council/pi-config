@@ -373,7 +373,7 @@ export function profileColumns(
   snapshot: Snapshot,
   theme: Parameters<typeof snapshotLines>[1],
   width: number,
-): string[] {
+): readonly string[] {
   return usageColumns(snapshot, theme).render(width);
 }
 
@@ -443,7 +443,7 @@ export default function (pi: ExtensionAPI) {
 
       let refreshing = false;
       await ctx.ui.custom((_tui, theme, _keybindings, done) => {
-        let cached: { width: number; lines: string[] } | undefined;
+        let cached: { width: number; lines: readonly string[] } | undefined;
 
         const refresh = async () => {
           if (refreshing) return;
@@ -461,7 +461,7 @@ export default function (pi: ExtensionAPI) {
         };
 
         return {
-          render(width: number): string[] {
+          render(width: number): readonly string[] {
             if (cached && cached.width === width) return cached.lines;
             const current = snapshot;
             if (!current) return [truncateToWidth("Usage unavailable", width)];
